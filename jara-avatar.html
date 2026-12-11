@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 45%, rgba(59,130,246,0.28), rgba(139,92,246,0.18) 55%, rgba(10,11,26,0.95) 100%)}
+canvas{display:block;width:100%;height:100%}
+#hint{position:absolute;bottom:6px;left:0;right:0;text-align:center;color:#93c5fd;font:11px sans-serif;letter-spacing:1.5px;opacity:.85;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="hint">JARA AI • 3D HOLOGRAM AVATAR</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+ if(!window.THREE){document.getElementById('hint').textContent='इंटरनेट कनेक्शन से 3D Avatar लोड करें';return;}
+ const scene=new THREE.Scene();
+ const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);
+ camera.position.set(0,1.15,7.6);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+
+ scene.add(new THREE.HemisphereLight(0xdbeafe,0x4c1d95,2.1));
+ const key=new THREE.DirectionalLight(0xffe5d2,2.2);key.position.set(-3,5,6);scene.add(key);
+ const rimBlue=new THREE.PointLight(0x38bdf8,20,20);rimBlue.position.set(-3,2,-2);scene.add(rimBlue);
+ const rimPurple=new THREE.PointLight(0xa855f7,22,20);rimPurple.position.set(3,2,-2);scene.add(rimPurple);
+
+ const root=new THREE.Group();scene.add(root);
+ const mat=(color,rough=.72,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+ const skin=mat(0xe8b99f),hair=mat(0x1e112a,.34),hairHi=mat(0x4c1d95,.38),shirt=mat(0x4f46e5,.48),white=mat(0xfff5ec),iris=mat(0x3b82f6,.25),lip=mat(0xb84a62,.45);
+
+ function ball(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o;}
+
+ // Shoulders & neck
+ ball(root,0,-1.55,0,1.05,.62,.48,shirt);
+ ball(root,0,-.78,0,.25,.48,.25,skin);
+
+ // Head group
+ const head=new THREE.Group();head.position.set(0,.45,0);root.add(head);
+ ball(head,0,0,0,.78,1.02,.62,skin);
+ ball(head,0,-.48,.12,.52,.42,.49,skin);
+
+ // Hair
+ ball(head,0,.61,-.03,.84,.65,.68,hair);
+ ball(head,-.72,.12,.02,.18,.78,.55,hair);
+ ball(head,.72,.12,.02,.18,.78,.55,hair);
+ for(let i=0;i<5;i++){const x=-.48+i*.24;const strand=ball(head,x,.55,.48,.16,.35,.12,i%2?hair:hairHi);strand.rotation.z=(i-2)*-.12;}
+
+ // Eyes & blinking eyelids
+ const eyes=[];
+ for(const x of [-.29,.29]){
+   ball(head,x,.13,.555,.19,.14,.065,white);
+   ball(head,x,.13,.615,.075,.09,.035,iris);
+   ball(head,x,.13,.644,.033,.05,.018,mat(0x0f172a,.2));
+   ball(head,x+.02,.17,.66,.022,.025,.012,white);
+   const lid=ball(head,x,.14,.68,.195,.012,.035,skin);eyes.push(lid);
+   const brow=ball(head,x,.37,.56,.22,.045,.055,hair);brow.rotation.z=x<0?.1:-.1;
+ }
+
+ // Nose, lips & animated mouth
+ ball(head,0,-.08,.61,.09,.19,.12,skin);
+ ball(head,0,-.51,.62,.22,.055,.035,lip);
+ const mouth=ball(head,0,-.57,.615,.16,.012,.025,mat(0x431c2b,.8));
+ for(const x of [-.77,.77])ball(head,x,-.05,0,.13,.22,.12,skin);
+ ball(root,0,-1.16,.46,.07,.07,.04,mat(0x38bdf8,.2,.8));
+
+ let speaking=false,blink=0,nextBlink=2.2,t=0;
+ window.JARA_AVATAR={
+   startLipSync(){speaking=true;},
+   stopLipSync(){speaking=false;mouth.scale.y=.012;},
+   setSpeaking(v){speaking=!!v;}
+ };
+
+ function animate(){
+   requestAnimationFrame(animate);t+=.016;
+   root.position.y=Math.sin(t*1.1)*.035;
+   head.rotation.y=Math.sin(t*.6)*.07;
+   head.rotation.z=Math.sin(t*.85)*.015;
+   const wave=speaking?(0.065+Math.abs(Math.sin(t*11))*.23):.012;
+   mouth.scale.y=wave;
+   mouth.position.y=-.57-(wave*.25);
+   if(t>nextBlink){blink=.001;nextBlink=t+2.2+Math.random()*2.3;}
+   if(blink>0){
+     const v=Math.min(.13,blink*3);
+     eyes.forEach(e=>e.scale.y=Math.max(.008,.012-v));
+     blink+=.06;
+     if(blink>.13){blink=0;eyes.forEach(e=>e.scale.y=.012);}
+   }
+   renderer.render(scene,camera);
+ }
+ animate();
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
+</script>
+</body></html>
